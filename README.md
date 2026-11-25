@@ -1,26 +1,30 @@
-## My system: <SisidLumina: Dive Center Bookings name from PROJECT.md>
+## My system: SisidLumina: Dive Center Bookings
 
-**Developer:** <Remiel Ucat> (<BSIT-3B>)
+**Developer:** Remiel Ucat (BSIT-3B)
 
 ### The problem in my own words
-A dive center takes boat bookings through chat and checks certification cards at the pier. So two things go wrong:
-
-Boats get overbooked.
-Uncertified people sign up for deep dives.
+A dive center on the Sta. Lumina coast takes trip bookings through chat, and the staff only check certification cards when guests arrive at the pier. Because of this, boats sometimes get more guests than they can carry, and divers without the right certification can end up booked on deep dives. My system will check the boat's capacity and the diver's certification before accepting any booking.
 
 ### Roles
-<role 1> Dive staff manage trips and verify certifications.
-<role 2> Divers book and cancel only their own trips, and only after their certification is verified.
+| Role | What they can do |
+| --- | --- |
+| Dive staff | Add, edit, and delete dive trips; manage diver records; verify divers' certifications; view all bookings |
+| Diver | Log in, browse trips, book a trip, and view or cancel only their own bookings, but only after their certification is verified |
 
 ### Resources (my database tables)
-<resource 1> Divers need a certification level, and probably a verified yes/no.
-<resource 2> Dive trips need a site, a depth, and boat capacity. They also need a required certification level, because the key feature compares it to the diver’s level.
-<resource 3> Bookings link a diver to a trip, so they need the ids of both.
+| Resource | Fields |
+| --- | --- |
+| users | id, name, email, password_hash, role (staff or diver) |
+| divers | id, user_id, full_name, certification_level, is_verified |
+| dive_trips | id, site, depth, boat_capacity, required_level, trip_date |
+| bookings | id, diver_id, trip_id, status, created_at |
 
 ### Key feature
-The system refuses a booking if the boat is full or the diver’s certification is below the trip’s required level. It must be checked in PHP, not only React, because anyone can bypass the React page (for example by sending requests directly to the API). PHP runs on the server, where users can’t tamper with it.
+The system refuses a booking if the boat is already full or if the diver's certification level is lower than the trip requires. This has to be checked in PHP because someone could skip the React page and send requests straight to the API, and only the server-side check can't be bypassed.
 
 ### Rules (who can do what)
-<rule 1> Who can create or edit trips?
-<rule 2>. What can a diver do with bookings, and whose bookings can they touch?
-<rule 3>. What must be true before a diver is allowed to book?
+- Only dive staff can create, edit, or delete dive trips.
+- Only dive staff can verify a diver's certification.
+- A diver can book a trip only if their certification is verified.
+- A diver can view and cancel only their own bookings, never other divers'.
+- A booking is rejected when the trip is full or the diver's level is below the trip's required level.
