@@ -1,23 +1,51 @@
-// One place for all calls to your PHP API.
-// ALWAYS use relative paths that start with /api/ so the same code works:
-//   - locally   (Vite forwards /api to XAMPP, see vite.config.js)
-//   - staging   (https://<you>-dev.aws-deployhost.online/api/...)
-//   - production(https://<you>.aws-deployhost.online/api/...)
-// Never hard-code http://localhost/... in your React code.
+// One place for every call to the PHP API.
+// '/api' works in development (Vite proxy, see vite.config.js) and on the live site.
+const BASE = import.meta.env.VITE_API_BASE || '/api'
 
-async function request(path, options = {}) {
-  const res = await fetch(`/api/${path}`, {
-    headers: { 'Content-Type': 'application/json' },
-    ...options,
+export class ApiError extends Error {
+  constructor(message, status, rule) {
+    super(message)
+    this.status = status
+    this.rule = rule // e.g. 'boat_full', 'level_too_low' (sent by the PHP rules)
+  }
+}
+
+let onUnauthorized = () => {}
+export const setUnauthorizedHandler = (fn) => { onUnauthorized = fn }
+
+async function request(method, file, { id, params, body } = {}) {
+  const query = new URLSearchParams()
+  if (id) query.set('id', id)
+  Object.entries(params || {}).forEach(([k, v]) => {
+    if (v !== '' && v != null) query.set(k, v)
   })
-  const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`)
+  const qs = query.toString() ? `?${query}` : ''
+
+  let res
+  try {
+    res = await fetch(`${BASE}/${file}${qs}`, {
+      method,
+      credentials: 'include', // send the login session cookie
+      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    })
+  } catch {
+    throw new ApiError('Cannot reach the server. Is XAMPP (Apache and MySQL) running?', 0)
+  }
+
+  let data = null
+  try { data = await res.json() } catch { /* the response was not JSON */ }
+
+  if (!res.ok) {
+    if (res.status === 401 && file !== 'login.php') onUnauthorized() // session ended
+    throw new ApiError(data?.error || `Request failed (${res.status})`, res.status, data?.rule)
+  }
   return data
 }
 
 export const api = {
-  get: (path) => request(path),
-  post: (path, body) => request(path, { method: 'POST', body: JSON.stringify(body) }),
-  put: (path, body) => request(path, { method: 'PUT', body: JSON.stringify(body) }),
-  del: (path) => request(path, { method: 'DELETE' }),
+  get: (file, params) => request('GET', file, { params }),
+  post: (file, body) => request('POST', file, { body }),
+  put: (file, id, body) => request('PUT', file, { id, body }),
+  del: (file, id) => request('DELETE', file, { id }),
 }

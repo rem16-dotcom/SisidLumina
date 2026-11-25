@@ -1,84 +1,73 @@
 import { useEffect, useState } from 'react'
-import { api } from './api.js'
+import { api, setUnauthorizedHandler } from './api'
+import { Badge, NotifyProvider } from './ui'
+import Login from './Login'
+import Trips from './pages/Trips'
+import Divers from './pages/Divers'
+import Bookings from './pages/Bookings'
 
-// Example feature: Notes (Create, Read, Update, Delete).
-// Replace this with your own system, but keep the pattern:
-// React component -> api.js -> /api/<file>.php -> MySQL
+const TABS = {
+  staff: [['trips', 'Trips'], ['divers', 'Divers'], ['bookings', 'Bookings']],
+  diver: [['trips', 'Dive trips'], ['bookings', 'My bookings']],
+}
 
-const isStaging = window.location.hostname.includes('-dev.')
+// Divers see their own certification, so a refused booking makes sense to them.
+function MyCertification() {
+  const [me, setMe] = useState(null)
+  useEffect(() => {
+    api.get('divers.php').then((res) => setMe(res.data[0] || null)).catch(() => {})
+  }, [])
+  if (!me) return null
+  return (
+    <p className="profile">
+      Your certification: <Badge value={me.certification_level} /> · Verification: <Badge value={me.verification_status} />
+    </p>
+  )
+}
 
-export default function App() {
-  const [notes, setNotes] = useState([])
-  const [title, setTitle] = useState('')
-  const [editing, setEditing] = useState(null)   // { id, title }
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(true)
+function Shell() {
+  const [user, setUser] = useState(undefined) // undefined = checking, null = logged out
+  const [tab, setTab] = useState('trips')
 
-  async function load() {
-    try {
-      setError('')
-      setNotes(await api.get('notes.php'))
-    } catch (e) {
-      setError(e.message)
-    } finally {
-      setLoading(false)
-    }
+  useEffect(() => {
+    setUnauthorizedHandler(() => setUser(null))
+    api.get('login.php').then(setUser).catch(() => setUser(null))
+  }, [])
+
+  const logout = async () => {
+    try { await api.del('login.php') } catch { /* ignore */ }
+    setUser(null)
   }
-  useEffect(() => { load() }, [])
 
-  async function add(e) {
-    e.preventDefault()
-    if (!title.trim()) return
-    try { await api.post('notes.php', { title }); setTitle(''); load() }
-    catch (e) { setError(e.message) }
-  }
-  async function save(e) {
-    e.preventDefault()
-    try { await api.put(`notes.php?id=${editing.id}`, { title: editing.title }); setEditing(null); load() }
-    catch (e) { setError(e.message) }
-  }
-  async function remove(id) {
-    if (!confirm('Delete this note?')) return
-    try { await api.del(`notes.php?id=${id}`); load() }
-    catch (e) { setError(e.message) }
-  }
+  if (user === undefined) return <p className="muted center">Loading…</p>
+  if (user === null) return <Login onLogin={(u) => { setTab('trips'); setUser(u) }} />
 
   return (
-    <main className="wrap">
-      {isStaging && <div className="staging">STAGING: this is your dev branch, not the released version</div>}
-      <h1>IT304 Project Template</h1>
-      <p className="muted">React frontend → PHP API → MySQL. Replace this page with your own system.</p>
+    <>
+      <header className="topbar">
+        <strong>🤿 SisidLumina</strong>
+        <span className="who">{user.name} <Badge value={user.role} /></span>
+        <button onClick={logout}>Log out</button>
+      </header>
+      <nav className="tabs" aria-label="Sections">
+        {TABS[user.role].map(([id, label]) => (
+          <button key={id} className={tab === id ? 'active' : ''} onClick={() => setTab(id)}>{label}</button>
+        ))}
+      </nav>
+      <main className="page">
+        {user.role === 'diver' && <MyCertification />}
+        {tab === 'trips' && <Trips user={user} />}
+        {tab === 'divers' && user.role === 'staff' && <Divers />}
+        {tab === 'bookings' && <Bookings user={user} />}
+      </main>
+    </>
+  )
+}
 
-      <form onSubmit={add} className="row">
-        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="New note…" maxLength={200} />
-        <button>Add</button>
-      </form>
-
-      {error && <p className="error">⚠ {error}</p>}
-      {loading ? <p className="muted">Loading…</p> : (
-        <ul className="list">
-          {notes.map((n) => (
-            <li key={n.id}>
-              {editing?.id === n.id ? (
-                <form onSubmit={save} className="row">
-                  <input value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} autoFocus />
-                  <button>Save</button>
-                  <button type="button" className="ghost" onClick={() => setEditing(null)}>Cancel</button>
-                </form>
-              ) : (
-                <>
-                  <span>{n.title}</span>
-                  <span className="actions">
-                    <button className="ghost" onClick={() => setEditing({ id: n.id, title: n.title })}>Edit</button>
-                    <button className="ghost danger" onClick={() => remove(n.id)}>Delete</button>
-                  </span>
-                </>
-              )}
-            </li>
-          ))}
-          {notes.length === 0 && <li className="muted">No notes yet.</li>}
-        </ul>
-      )}
-    </main>
+export default function App() {
+  return (
+    <NotifyProvider>
+      <Shell />
+    </NotifyProvider>
   )
 }
