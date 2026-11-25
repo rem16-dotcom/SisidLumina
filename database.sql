@@ -1,14 +1,130 @@
--- Your tables and sample data.
--- The server imports this file into YOUR database whenever it changes
--- (that resets the tables, so keep your sample data in here).
--- Do NOT add CREATE DATABASE or USE lines; the server picks the database for you.
+-- ============================================================
+-- SisidLumina: Dive Center Bookings
+-- Developer: Remiel Ucat (BSIT-3B)
+-- Safe to import more than once (tables are dropped and rebuilt).
+-- SAMPLE DATA ONLY. All sample accounts use the password: password123
+-- ============================================================
 
-CREATE TABLE notes (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  title VARCHAR(200) NOT NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE DATABASE IF NOT EXISTS sisidlumina
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE sisidlumina;
 
-INSERT INTO notes (title) VALUES
-  ('Welcome! This note came from database.sql'),
-  ('Edit or delete me to test your API');
+SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS bookings;
+DROP TABLE IF EXISTS dive_trips;
+DROP TABLE IF EXISTS divers;
+DROP TABLE IF EXISTS users;
+SET FOREIGN_KEY_CHECKS = 1;
+
+-- ------------------------------------------------------------
+-- users: one row per login (hashed password, role)
+-- ------------------------------------------------------------
+CREATE TABLE users (
+  id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name          VARCHAR(100) NOT NULL,
+  email         VARCHAR(150) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  role          ENUM('staff','diver') NOT NULL DEFAULT 'diver',
+  created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- ------------------------------------------------------------
+-- divers: certification info for each diver account
+-- The ENUM order is the level order: open_water < advanced < rescue
+-- ------------------------------------------------------------
+CREATE TABLE divers (
+  id                   INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id              INT UNSIGNED NOT NULL UNIQUE,
+  full_name            VARCHAR(100) NOT NULL,
+  certification_level  ENUM('open_water','advanced','rescue') NOT NULL DEFAULT 'open_water',
+  verification_status  ENUM('pending','verified','rejected') NOT NULL DEFAULT 'pending',
+  created_at           TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_divers_user FOREIGN KEY (user_id)
+    REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- ------------------------------------------------------------
+-- dive_trips: site, depth, boat capacity, required level
+-- ------------------------------------------------------------
+CREATE TABLE dive_trips (
+  id             INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  site           VARCHAR(120) NOT NULL,
+  depth_m        SMALLINT UNSIGNED NOT NULL,
+  boat_capacity  SMALLINT UNSIGNED NOT NULL,
+  required_level ENUM('open_water','advanced','rescue') NOT NULL DEFAULT 'open_water',
+  trip_date      DATE NOT NULL,
+  status         ENUM('open','cancelled','completed') NOT NULL DEFAULT 'open',
+  created_at     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- ------------------------------------------------------------
+-- bookings: links a diver to a trip
+-- Only 'confirmed' bookings count toward boat capacity.
+-- ------------------------------------------------------------
+CREATE TABLE bookings (
+  id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  diver_id    INT UNSIGNED NOT NULL,
+  trip_id     INT UNSIGNED NOT NULL,
+  status      ENUM('confirmed','cancelled') NOT NULL DEFAULT 'confirmed',
+  created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_bookings_diver FOREIGN KEY (diver_id)
+    REFERENCES divers(id) ON DELETE CASCADE,
+  CONSTRAINT fk_bookings_trip FOREIGN KEY (trip_id)
+    REFERENCES dive_trips(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- ============================================================
+-- SAMPLE DATA
+-- ============================================================
+
+-- users (id 1 = staff, ids 2-5 = divers). Password for all: password123
+INSERT INTO users (id, name, email, password_hash, role) VALUES
+(1, 'Marina Cruz',  'staff@sisidlumina.test', '$2b$10$IcGDUtPw2qGPgTyCB8pWHOC58Q8V3Ef5gjR47chcfD3fB2lzUQ9Ye', 'staff'),
+(2, 'Ana Reyes',    'ana@sisidlumina.test',   '$2b$10$IcGDUtPw2qGPgTyCB8pWHOC58Q8V3Ef5gjR47chcfD3fB2lzUQ9Ye', 'diver'),
+(3, 'Ben Santos',   'ben@sisidlumina.test',   '$2b$10$IcGDUtPw2qGPgTyCB8pWHOC58Q8V3Ef5gjR47chcfD3fB2lzUQ9Ye', 'diver'),
+(4, 'Carlo Dizon',  'carlo@sisidlumina.test', '$2b$10$IcGDUtPw2qGPgTyCB8pWHOC58Q8V3Ef5gjR47chcfD3fB2lzUQ9Ye', 'diver'),
+(5, 'Dana Lim',     'dana@sisidlumina.test',  '$2b$10$IcGDUtPw2qGPgTyCB8pWHOC58Q8V3Ef5gjR47chcfD3fB2lzUQ9Ye', 'diver');
+
+-- divers
+--  Ana   = open_water, verified  -> can book Trip 1, must FAIL on Trip 2 (level too low)
+--  Ben   = advanced,   verified  -> can book Trip 1 and Trip 2
+--  Carlo = advanced,   PENDING   -> must FAIL on any trip (not verified)
+--  Dana  = rescue,     verified  -> can book any trip if there is space
+INSERT INTO divers (id, user_id, full_name, certification_level, verification_status) VALUES
+(1, 2, 'Ana Reyes',   'open_water', 'verified'),
+(2, 3, 'Ben Santos',  'advanced',   'verified'),
+(3, 4, 'Carlo Dizon', 'advanced',   'pending'),
+(4, 5, 'Dana Lim',    'rescue',     'verified');
+
+-- dive trips
+--  Trip 1: shallow, easy, plenty of space
+--  Trip 2: deep, needs 'advanced'
+--  Trip 3: capacity 2, will be FULL (see bookings below)
+INSERT INTO dive_trips (id, site, depth_m, boat_capacity, required_level, trip_date, status) VALUES
+(1, 'Lumina Shallow Reef', 12, 6, 'open_water', '2026-12-12', 'open'),
+(2, 'Sta. Lumina Deep Wall', 30, 4, 'advanced',  '2026-12-13', 'open'),
+(3, 'Sunken Wreck Point',   28, 2, 'advanced',   '2026-12-14', 'open');
+
+-- bookings (these are the records that PASSED the rules)
+--  Trip 1: Ana + Ben confirmed (2 of 6 seats used)
+--  Trip 3: Ben + Dana confirmed (2 of 2 seats used = FULL)
+--  Trip 2: Dana's booking is CANCELLED, so it must not count toward capacity
+INSERT INTO bookings (id, diver_id, trip_id, status) VALUES
+(1, 1, 1, 'confirmed'),
+(2, 2, 1, 'confirmed'),
+(3, 2, 3, 'confirmed'),
+(4, 4, 3, 'confirmed'),
+(5, 4, 2, 'cancelled');
+
+-- ============================================================
+-- TEST CASES FOR YOUR PHP API (the FAIL ones are NOT inserted,
+-- because the API should refuse them):
+--
+--  PASS: Ana    -> Trip 1  (verified, open_water meets open_water, seats left)
+--  PASS: Ben    -> Trip 2  (verified, advanced meets advanced, seats left)
+--  FAIL: Ana    -> Trip 2  (open_water is below advanced)
+--  FAIL: Carlo  -> Trip 1  (certification not verified)
+--  FAIL: Dana   -> Trip 3  (boat is full: 2 of 2 confirmed)
+--  FAIL: a diver trying to view or cancel another diver's booking
+--  FAIL: a diver trying to create, edit, or delete a trip (staff only)
+-- ============================================================
