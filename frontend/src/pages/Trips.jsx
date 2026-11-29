@@ -38,10 +38,10 @@ function TripForm({ initial, onSave, onCancel }) {
   )
 }
 
-export default function Trips({ user }) {
+export default function Trips({ user, initialQ = '' }) {
   const isStaff = user.role === 'staff'
   const notify = useNotify()
-  const [filters, setFilters] = useState({})
+  const [filters, setFilters] = useState(initialQ ? { q: initialQ } : {})
   const list = usePaged('dive_trips.php', filters)
   const [editing, setEditing] = useState(null) // null | 'new' | trip id
 
@@ -86,12 +86,12 @@ export default function Trips({ user }) {
   return (
     <section>
       <div className="section-head">
-        <h2>Dive trips</h2>
         {isStaff && editing !== 'new' && <button className="primary" onClick={() => setEditing('new')}>+ Add trip</button>}
       </div>
 
       <FilterBar
         onApply={setFilters}
+        initial={{ q: initialQ }}
         fields={[
           { name: 'q', label: 'Search site' },
           { name: 'status', label: 'Status', type: 'select', options: STATUSES },

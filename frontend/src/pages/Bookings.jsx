@@ -29,8 +29,6 @@ export default function Bookings({ user }) {
 
   return (
     <section>
-      <div className="section-head"><h2>{isStaff ? 'All bookings' : 'My bookings'}</h2></div>
-
       <FilterBar
         onApply={setFilters}
         fields={[

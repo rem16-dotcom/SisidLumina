@@ -79,7 +79,6 @@ export default function Divers() {
   return (
     <section>
       <div className="section-head">
-        <h2>Divers</h2>
         {editing !== 'new' && <button className="primary" onClick={() => setEditing('new')}>+ Add diver</button>}
       </div>
 

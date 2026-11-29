@@ -31,8 +31,8 @@ export function NotifyProvider({ children }) {
 export const Badge = ({ value }) => <span className={`badge ${value}`}>{pretty(value)}</span>
 
 // ---- Search box + dropdown filters. Selects apply at once, text applies on Enter / Search ----
-export function FilterBar({ fields, onApply }) {
-  const [draft, setDraft] = useState(() => Object.fromEntries(fields.map((f) => [f.name, ''])))
+export function FilterBar({ fields, onApply, initial = {} }) {
+  const [draft, setDraft] = useState(() => Object.fromEntries(fields.map((f) => [f.name, initial[f.name] ?? ''])))
 
   const change = (name, value, applyNow) => {
     const next = { ...draft, [name]: value }

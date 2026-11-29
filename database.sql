@@ -79,11 +79,7 @@ CREATE TABLE bookings (
 
 -- users (id 1 = staff, ids 2-5 = divers). Password for all: password123
 INSERT INTO users (id, name, email, password_hash, role) VALUES
-(1, 'Marina Cruz',  'staff@sisidlumina.test', '$2b$10$IcGDUtPw2qGPgTyCB8pWHOC58Q8V3Ef5gjR47chcfD3fB2lzUQ9Ye', 'staff'),
-(2, 'Ana Reyes',    'ana@sisidlumina.test',   '$2b$10$IcGDUtPw2qGPgTyCB8pWHOC58Q8V3Ef5gjR47chcfD3fB2lzUQ9Ye', 'diver'),
-(3, 'Ben Santos',   'ben@sisidlumina.test',   '$2b$10$IcGDUtPw2qGPgTyCB8pWHOC58Q8V3Ef5gjR47chcfD3fB2lzUQ9Ye', 'diver'),
-(4, 'Carlo Dizon',  'carlo@sisidlumina.test', '$2b$10$IcGDUtPw2qGPgTyCB8pWHOC58Q8V3Ef5gjR47chcfD3fB2lzUQ9Ye', 'diver'),
-(5, 'Dana Lim',     'dana@sisidlumina.test',  '$2b$10$IcGDUtPw2qGPgTyCB8pWHOC58Q8V3Ef5gjR47chcfD3fB2lzUQ9Ye', 'diver');
+(1, 'Marina Cruz',  'staff@sisidlumina.test', '$2y$10$qZ9wRchTs.cK7Nen6Wva/uzuHJr9rYEpZtwBJrQePmu4zfrmwyhWC', 'staff'),
 
 -- divers
 --  Ana   = open_water, verified  -> can book Trip 1, must FAIL on Trip 2 (level too low)
