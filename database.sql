@@ -5,9 +5,7 @@
 -- SAMPLE DATA ONLY. All sample accounts use the password: password123
 -- ============================================================
 
-CREATE DATABASE IF NOT EXISTS sisidlumina
-  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE sisidlumina;
+-- Create an empty database in phpMyAdmin first, select it, then import this file.
 
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS bookings;
@@ -77,20 +75,27 @@ CREATE TABLE bookings (
 -- SAMPLE DATA
 -- ============================================================
 
--- users (id 1 = staff, ids 2-5 = divers). Password for all: password123
+-- users (id 1 = staff, ids 2-6 = divers). Password for all: password123
 INSERT INTO users (id, name, email, password_hash, role) VALUES
-(1, 'Marina Cruz',  'staff@sisidlumina.test', '$2y$10$qZ9wRchTs.cK7Nen6Wva/uzuHJr9rYEpZtwBJrQePmu4zfrmwyhWC', 'staff'),
+(1, 'Rem Ucat',  'Rem@sisidlumina.test', '$2b$10$IcGDUtPw2qGPgTyCB8pWHOC58Q8V3Ef5gjR47chcfD3fB2lzUQ9Ye', 'staff'),
+(2, 'Noreen Julia',    'Norjul@sisidlumina.test',   '$2b$10$IcGDUtPw2qGPgTyCB8pWHOC58Q8V3Ef5gjR47chcfD3fB2lzUQ9Ye', 'diver'),
+(3, 'Michael Partidas',   'michael@sisidlumina.test',   '$2b$10$IcGDUtPw2qGPgTyCB8pWHOC58Q8V3Ef5gjR47chcfD3fB2lzUQ9Ye', 'diver'),
+(4, 'Mico Daroy',  'mico@sisidlumina.test', '$2b$10$IcGDUtPw2qGPgTyCB8pWHOC58Q8V3Ef5gjR47chcfD3fB2lzUQ9Ye', 'diver'),
+(5, 'Niel Vince',     'niel@sisidlumina.test',  '$2b$10$IcGDUtPw2qGPgTyCB8pWHOC58Q8V3Ef5gjR47chcfD3fB2lzUQ9Ye', 'diver'),
+(6, 'Christian Partidas',  'christian@sisidlumina.test', '$2b$10$IcGDUtPw2qGPgTyCB8pWHOC58Q8V3Ef5gjR47chcfD3fB2lzUQ9Ye', 'diver');
 
 -- divers
 --  Ana   = open_water, verified  -> can book Trip 1, must FAIL on Trip 2 (level too low)
 --  Ben   = advanced,   verified  -> can book Trip 1 and Trip 2
 --  Carlo = advanced,   PENDING   -> must FAIL on any trip (not verified)
 --  Dana  = rescue,     verified  -> can book any trip if there is space
+--  Felix = advanced,   verified  -> only here to help fill Trip 3
 INSERT INTO divers (id, user_id, full_name, certification_level, verification_status) VALUES
 (1, 2, 'Ana Reyes',   'open_water', 'verified'),
 (2, 3, 'Ben Santos',  'advanced',   'verified'),
 (3, 4, 'Carlo Dizon', 'advanced',   'pending'),
-(4, 5, 'Dana Lim',    'rescue',     'verified');
+(4, 5, 'Dana Lim',    'rescue',     'verified'),
+(5, 6, 'Felix Ramos', 'advanced',   'verified');
 
 -- dive trips
 --  Trip 1: shallow, easy, plenty of space
@@ -101,26 +106,26 @@ INSERT INTO dive_trips (id, site, depth_m, boat_capacity, required_level, trip_d
 (2, 'Sta. Lumina Deep Wall', 30, 4, 'advanced',  '2026-12-13', 'open'),
 (3, 'Sunken Wreck Point',   28, 2, 'advanced',   '2026-12-14', 'open');
 
--- bookings (these are the records that PASSED the rules)
---  Trip 1: Ana + Ben confirmed (2 of 6 seats used)
---  Trip 3: Ben + Dana confirmed (2 of 2 seats used = FULL)
+-- bookings (these are records that already PASSED the rules)
+--  Trip 1: Ben confirmed (1 of 6 seats used)
+--  Trip 3: Ben + Felix confirmed (2 of 2 seats used = FULL)
 --  Trip 2: Dana's booking is CANCELLED, so it must not count toward capacity
 INSERT INTO bookings (id, diver_id, trip_id, status) VALUES
-(1, 1, 1, 'confirmed'),
-(2, 2, 1, 'confirmed'),
-(3, 2, 3, 'confirmed'),
-(4, 4, 3, 'confirmed'),
-(5, 4, 2, 'cancelled');
+(1, 2, 1, 'confirmed'),
+(2, 2, 3, 'confirmed'),
+(3, 5, 3, 'confirmed'),
+(4, 4, 2, 'cancelled');
 
 -- ============================================================
 -- TEST CASES FOR YOUR PHP API (the FAIL ones are NOT inserted,
--- because the API should refuse them):
+-- because the API must refuse them). Right after a fresh import:
 --
 --  PASS: Ana    -> Trip 1  (verified, open_water meets open_water, seats left)
 --  PASS: Ben    -> Trip 2  (verified, advanced meets advanced, seats left)
---  FAIL: Ana    -> Trip 2  (open_water is below advanced)
---  FAIL: Carlo  -> Trip 1  (certification not verified)
---  FAIL: Dana   -> Trip 3  (boat is full: 2 of 2 confirmed)
---  FAIL: a diver trying to view or cancel another diver's booking
---  FAIL: a diver trying to create, edit, or delete a trip (staff only)
+--  FAIL: Ana    -> Trip 2  (open_water is below advanced)        -> 409 level_too_low
+--  FAIL: Carlo  -> Trip 1  (certification not verified)          -> 409 not_verified
+--  FAIL: Dana   -> Trip 3  (boat is full: 2 of 2 confirmed)      -> 409 boat_full
+--  FAIL: Ben    -> Trip 3  (already booked on it)                -> 409 already_booked
+--  FAIL: a diver trying to view or cancel another diver's booking -> 403
+--  FAIL: a diver trying to create, edit, or delete a trip (staff only) -> 403
 -- ============================================================
