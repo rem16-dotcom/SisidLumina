@@ -1,6 +1,15 @@
 import { useState } from 'react'
 import { api } from './api'
 
+// Sample accounts from database.sql (all use password123). Delete this list before the final demo if you want.
+const DEMO = [
+  ['Rem Ucat: staff', 'rem@sisidlumina.test'],
+  ['Noreen Julia: open water, verified', 'norjul@sisidlumina.test'],
+  ['Michael Partidas: advanced, verified', 'michael@sisidlumina.test'],
+  ['Mico Daroy: advanced, NOT verified', 'mico@sisidlumina.test'],
+  ['Niel Vince: rescue, verified', 'niel@sisidlumina.test'],
+  ['Christian Partidas: advanced, verified', 'christian@sisidlumina.test'],
+]
 
 export default function Login({ onLogin }) {
   const [mode, setMode] = useState('login') // 'login' | 'register'
@@ -81,6 +90,18 @@ export default function Login({ onLogin }) {
         </button>
       </form>
 
+      {!registering && (
+        <details className="demo">
+          <summary>Sample accounts (password: password123)</summary>
+          <ul>
+            {DEMO.map(([label, mail]) => (
+              <li key={mail}>
+                <button type="button" className="link" onClick={() => { setEmail(mail); setPassword('password123') }}>{label}</button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </main>
   )
 }

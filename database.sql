@@ -77,8 +77,8 @@ CREATE TABLE bookings (
 
 -- users (id 1 = staff, ids 2-6 = divers). Password for all: password123
 INSERT INTO users (id, name, email, password_hash, role) VALUES
-(1, 'Rem Ucat',  'Rem@sisidlumina.test', '$2b$10$IcGDUtPw2qGPgTyCB8pWHOC58Q8V3Ef5gjR47chcfD3fB2lzUQ9Ye', 'staff'),
-(2, 'Noreen Julia',    'Norjul@sisidlumina.test',   '$2b$10$IcGDUtPw2qGPgTyCB8pWHOC58Q8V3Ef5gjR47chcfD3fB2lzUQ9Ye', 'diver'),
+(1, 'Rem Ucat',  'rem@sisidlumina.test', '$2b$10$IcGDUtPw2qGPgTyCB8pWHOC58Q8V3Ef5gjR47chcfD3fB2lzUQ9Ye', 'staff'),
+(2, 'Noreen Julia',    'norjul@sisidlumina.test',   '$2b$10$IcGDUtPw2qGPgTyCB8pWHOC58Q8V3Ef5gjR47chcfD3fB2lzUQ9Ye', 'diver'),
 (3, 'Michael Partidas',   'michael@sisidlumina.test',   '$2b$10$IcGDUtPw2qGPgTyCB8pWHOC58Q8V3Ef5gjR47chcfD3fB2lzUQ9Ye', 'diver'),
 (4, 'Mico Daroy',  'mico@sisidlumina.test', '$2b$10$IcGDUtPw2qGPgTyCB8pWHOC58Q8V3Ef5gjR47chcfD3fB2lzUQ9Ye', 'diver'),
 (5, 'Niel Vince',     'niel@sisidlumina.test',  '$2b$10$IcGDUtPw2qGPgTyCB8pWHOC58Q8V3Ef5gjR47chcfD3fB2lzUQ9Ye', 'diver'),
